@@ -1,0 +1,6 @@
+{
+  "name": "中央選課心得 • 綜合點評平台",
+  "description": "中央大學選課心得與綜合點評平台，整合歷屆大綱、學術名詞解釋、AI選課助理，為學生、助教、教授及高中生提供一站式學術指南。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,112 @@
+{
+  "entities": {
+    "Course": {
+      "title": "Course",
+      "description": "NCU Course outline and evaluations",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Course identifier code" },
+        "name": { "type": "string", "description": "Course name" },
+        "professor": { "type": "string", "description": "Instructing professor" },
+        "semester": { "type": "string", "description": "Offered semester" },
+        "category": { "type": "string", "enum": ["專業", "通識", "實驗", "體育"], "description": "Course category" },
+        "rating": { "type": "number", "description": "Average rating" },
+        "sweetness": { "type": "number", "description": "Sweetness level" },
+        "difficulty": { "type": "number", "description": "Difficulty level" },
+        "homework": { "type": "string", "enum": ["很少", "適中", "很多"], "description": "Homework amount" },
+        "exams": { "type": "array", "description": "Types of assessments" },
+        "englishTaught": { "type": "boolean", "description": "Whether English-taught" },
+        "credits": { "type": "number", "description": "Credits" },
+        "gradeLetter": { "type": "string", "description": "Average GPA boundary" },
+        "description": { "type": "string", "description": "Detailed description" },
+        "weeklySchedule": { "type": "array", "description": "Weekly progress outline" }
+      },
+      "required": ["id", "name", "professor", "semester", "category", "rating", "sweetness", "difficulty", "homework", "exams", "englishTaught", "credits", "gradeLetter", "description", "weeklySchedule"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Course reviews from students",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique review ID" },
+        "courseId": { "type": "string", "description": "Course identifier" },
+        "courseName": { "type": "string", "description": "Course name" },
+        "submitter": { "type": "string", "description": "Submitter identification" },
+        "rating": { "type": "number", "description": "Rating score" },
+        "sweetness": { "type": "number", "description": "Sweetness rating" },
+        "difficulty": { "type": "number", "description": "Difficulty rating" },
+        "content": { "type": "string", "description": "Review text content" },
+        "verified": { "type": "string", "enum": ["verified", "anonymous", "none"], "description": "Enrollment verify status" },
+        "examTypes": { "type": "array", "description": "Actual exams style" },
+        "homeworkAmount": { "type": "string", "description": "Homework intensity" },
+        "timestamp": { "type": "string", "description": "Date and time of review" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"], "description": "Approval workflow status" }
+      },
+      "required": ["id", "courseId", "courseName", "submitter", "rating", "sweetness", "difficulty", "content", "verified", "examTypes", "homeworkAmount", "timestamp", "status"]
+    },
+    "DictTerm": {
+      "title": "DictTerm",
+      "description": "High school transition technical dictionary",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "term": { "type": "string" },
+        "translation": { "type": "string" },
+        "academicDefinition": { "type": "string" },
+        "plainAnalogy": { "type": "string" },
+        "sourceCourse": { "type": "string" }
+      },
+      "required": ["id", "term", "translation", "academicDefinition", "plainAnalogy", "sourceCourse"]
+    },
+    "HandoverDoc": {
+      "title": "HandoverDoc",
+      "description": "Assistant handover memo documentation",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "courseName": { "type": "string" },
+        "semester": { "type": "string" },
+        "assistantName": { "type": "string" },
+        "executionFlow": { "type": "string" },
+        "tips": { "type": "string" },
+        "files": { "type": "array" }
+      },
+      "required": ["id", "courseName", "semester", "assistantName", "executionFlow", "tips", "files"]
+    },
+    "User": {
+      "title": "User",
+      "description": "Registered and role-assigned user",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Unique Auth UID" },
+        "email": { "type": "string", "description": "User email address" },
+        "displayName": { "type": "string", "description": "User's full name" },
+        "photoURL": { "type": "string", "description": "Avatar photo URL" },
+        "role": { "type": "string", "enum": ["admin", "teacher", "parent", "student", "pending"], "description": "User privilege role" }
+      },
+      "required": ["uid", "email", "displayName", "photoURL", "role"]
+    }
+  },
+  "firestore": {
+    "/courses/{courseId}": {
+      "schema": "Course",
+      "description": "Access course outline and general stats"
+    },
+    "/reviews/{reviewId}": {
+      "schema": "Review",
+      "description": "Course feedback documents (approved or pending TAs)"
+    },
+    "/dictTerms/{termId}": {
+      "schema": "DictTerm",
+      "description": "Academic dictionary dictionary terms"
+    },
+    "/handovers/{handoverId}": {
+      "schema": "HandoverDoc",
+      "description": "TA handover guides and checklists"
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Authorized custom role access mapping table"
+    }
+  }
+}

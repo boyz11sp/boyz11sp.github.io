@@ -1,0 +1,134 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // A user is an Admin if they have an admin account document,
+    // or if their logged-in Google Email is in the three hardcoded administrator email addresses.
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email in ["samsam60215@gmail.com", "yifenchiang4@gmail.com", "cello08040413@gmail.com"] ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin")
+      );
+    }
+
+    function isTeacher() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "teacher"
+      );
+    }
+
+    function isParent() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "parent"
+      );
+    }
+
+    function isStudent() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "student"
+      );
+    }
+
+    // Default-deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // USERS COLLECTION RULES
+    match /users/{userId} {
+      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isSignedIn() && isAdmin();
+      
+      // Creating a user profile:
+      allow create: if isSignedIn() && isValidId(userId) && request.auth.uid == userId && (
+        // Administrators are pre-authorized:
+        (request.auth.token.email in ["samsam60215@gmail.com", "yifenchiang4@gmail.com", "cello08040413@gmail.com"] && incoming().role == "admin") ||
+        // Normal people default to pending:
+        (incoming().role == "pending")
+      ) && incoming().uid == userId && incoming().email is string && incoming().displayName is string;
+
+      // Updating a user profile:
+      allow update: if isSignedIn() && isValidId(userId) && (
+        // Administrators can modify anyone's role:
+        (isAdmin() && incoming().uid == existing().uid && incoming().email == existing().email) ||
+        // Normal users can only update their own profile fields, NOT their role:
+        (request.auth.uid == userId && incoming().role == existing().role && incoming().uid == existing().uid && incoming().email == existing().email && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL']))
+      );
+
+      allow delete: if isSignedIn() && isAdmin();
+    }
+
+    // COURSES COLLECTION RULES
+    match /courses/{courseId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && (isAdmin() || isTeacher());
+    }
+
+    // REVIEWS COLLECTION RULES
+    match /reviews/{reviewId} {
+      // 1. Approved reviews are readable by everyone.
+      // 2. Pending/Rejected reviews are readable only by Admins/TAs, Teachers, and the author who wrote it.
+      allow get: if isSignedIn() && (
+        resource.data.status == "approved" || 
+        isAdmin() || 
+        isTeacher() || 
+        resource.data.submitterUid == request.auth.uid
+      );
+      
+      allow list: if isSignedIn() && (
+        resource.data.status == "approved" || 
+        isAdmin() || 
+        isTeacher()
+      );
+
+      // Student/Admin reviews creation:
+      allow create: if isSignedIn() && isValidId(reviewId) && (
+        // Must match submitter's UID:
+        incoming().submitterUid == request.auth.uid
+      ) && (
+        // Must be Student or Admin to write:
+        isStudent() || isAdmin()
+      ) && (
+        // Reviews starts as pending (unless override by admin, but let's default all reviews to pending):
+        incoming().status == "pending"
+      ) && incoming().courseId is string && incoming().content is string;
+
+      // Only administrators (TAs) and teachers can update reviews (change statuses: approved/rejected)
+      allow update: if isSignedIn() && (isAdmin() || isTeacher());
+      allow delete: if isSignedIn() && isAdmin();
+    }
+
+    // DICTIONARY REPOSITORY RULES
+    match /dictTerms/{termId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && (isAdmin() || isTeacher());
+    }
+
+    // HANDOVERS NOTES RULES (Internal TA / teacher notes)
+    match /handovers/{handoverId} {
+      allow read: if isSignedIn() && (isAdmin() || isTeacher());
+      allow write: if isSignedIn() && (isAdmin() || isTeacher());
+    }
+  }
+}
